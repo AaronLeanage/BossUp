@@ -13,8 +13,8 @@ namespace BossUp.Patches
     /// Makes boss groups order everything on the menu.
     ///
     /// The game asks <see cref="AssignMenuRequests.AddItemToGroupMember"/> once per order request,
-    /// and that picks a random menu item via <see cref="AssignMenuRequests.PickRandomMenuItem"/>.
-    /// For a boss group, the first request seen in a phase is expanded into every order from
+    /// and that picks a random menu item unless it's given a <c>force_index</c>. For a boss group,
+    /// the first request seen in a phase is expanded into every order from
     /// <see cref="BossMenu.OrdersForPhase"/> for every member (mains also get every side). Each order
     /// goes back through the game's own method with the pick forced (and the variant forced, in
     /// Include variants mode), so extras and add-on items behave exactly as normal. Any further
@@ -27,7 +27,6 @@ namespace BossUp.Patches
             AccessTools.FieldRefAccess<AssignMenuRequests, NativeArray<CAvailableIngredient>>("UnlockList");
 
         private static readonly HashSet<(Entity, MenuPhase)> _handled = new HashSet<(Entity, MenuPhase)>();
-        private static int _forcedIndex = -1;
         private static bool _expanding;
 
         /// <summary>Menu item whose variant is forced to <see cref="ForcedConfig"/>, or 0 for a random variant.</summary>
@@ -53,17 +52,6 @@ namespace BossUp.Patches
                 return true;
 
             __result = false;
-            return false;
-        }
-
-        [HarmonyPatch(nameof(AssignMenuRequests.PickRandomMenuItem))]
-        [HarmonyPrefix]
-        private static bool PickRandomMenuItem_Prefix(ref int __result)
-        {
-            if (_forcedIndex < 0)
-                return true;
-
-            __result = _forcedIndex;
             return false;
         }
 
@@ -106,10 +94,9 @@ namespace BossUp.Patches
                         int min = p == MenuPhase.Side ? 0 : BossSettings.MinOrdersPerPhase;
                         foreach (BossOrder order in BossMenu.OrdersForPhase(menu_items, p, unlocks, includeVariants, min, cap))
                         {
-                            _forcedIndex = order.MenuIndex;
                             ForcedConfigItem = order.HasConfig ? menu_items[order.MenuIndex].Item : 0;
                             ForcedConfig = order.Config;
-                            __instance.AddItemToGroupMember(ctx, group, member, menu_entities, menu_items, p, ref bonus_time);
+                            __instance.AddItemToGroupMember(ctx, group, member, menu_entities, menu_items, p, ref bonus_time, order.MenuIndex);
                             ordered++;
                         }
                     }
@@ -118,7 +105,6 @@ namespace BossUp.Patches
             finally
             {
                 _expanding = false;
-                _forcedIndex = -1;
                 ForcedConfigItem = 0;
             }
 

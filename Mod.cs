@@ -16,9 +16,9 @@ namespace BossUp
     {
         public const string MOD_GUID = "com.hippox.bossup";
         public const string MOD_NAME = "BossUp!";
-        public const string MOD_VERSION = "1.0.0";
+        public const string MOD_VERSION = "1.0.1";
         public const string MOD_AUTHOR = "HippoX";
-        public const string MOD_GAMEVERSION = ">=1.3.0";
+        public const string MOD_GAMEVERSION = ">=1.6.0";
 
         internal static KitchenLogger Logger;
         internal static Harmony Harmony;
